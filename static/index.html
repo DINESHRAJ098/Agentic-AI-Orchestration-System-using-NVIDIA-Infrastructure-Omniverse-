@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Factory — Agentic AI & Omniverse Digital Twin</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #76b900; /* NVIDIA Green */
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    h1 { font-size: 1.35rem; font-weight: 700; }
+    .badge {
+      background: rgba(118, 185, 0, 0.15);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; }
+    button {
+      background: #1f2937;
+      color: var(--text);
+      border: 1px solid #374151;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    button:hover { background: #374151; }
+    button.primary { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 700; }
+    button.danger { background: #991b1b; border-color: #ef4444; }
+    button.warn { background: #92400e; border-color: #f59e0b; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .machine-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .status-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #000;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.85rem;
+      margin: 12px 0;
+      color: var(--muted);
+    }
+    .metrics strong { color: var(--text); }
+    .usd-path { font-family: monospace; font-size: 0.75rem; color: #60a5fa; margin-bottom: 10px; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+    .workflow-item {
+      border-left: 3px solid var(--accent);
+      background: #0f172a;
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+    }
+    .workflow-item.pending { border-left-color: #ef4444; }
+    .msg-item {
+      font-family: monospace;
+      font-size: 0.78rem;
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+      color: #cbd5e1;
+    }
+    h2 { font-size: 1.05rem; margin-bottom: 12px; color: #e5e7eb; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Smart Factory — Agentic AI Orchestration &amp; Digital Twin</h1>
+      <span class="badge">NVIDIA NIM / Nemotron • NeMo • OpenUSD</span>
+    </div>
+    <div class="controls">
+      <button class="primary" onclick="tickSimulation()">Step Normal Telemetry</button>
+      <button onclick="window.open('/api/omniverse/scene.usda', '_blank')">View OpenUSD (.usda)</button>
+    </div>
+  </header>
+
+  <div id="machines" class="grid"></div>
+
+  <div class="two-col">
+    <div class="card">
+      <h2>Agentic Workflows &amp; Human-in-the-Loop (HITL)</h2>
+      <div id="workflows">No anomalies detected yet. Inject an anomaly on any machine above.</div>
+    </div>
+    <div class="card">
+      <h2>Inter-Agent Message Bus</h2>
+      <div id="messages">Waiting for agent communication...</div>
+    </div>
+  </div>
+
+  <script>
+    async function fetchState() {
+      const res = await fetch('/api/factory/state');
+      const data = await res.json();
+      renderMachines(data.machines);
+      renderWorkflows(data.workflows);
+      renderMessages(data.messages);
+    }
+
+    function renderMachines(machines) {
+      const el = document.getElementById('machines');
+      el.innerHTML = machines.map(m => `
+        <div class="card" style="border-top: 4px solid ${m.color_hex}">
+          <div class="machine-header">
+            <strong>${m.machine_id}</strong>
+            <span class="status-pill" style="background:${m.color_hex}">${m.status}</span>
+          </div>
+          <div style="font-size:0.8rem;color:#9ca3af">${m.machine_type} (${m.line_id})</div>
+          <div class="usd-path">${m.usd_prim_path}</div>
+          <div class="metrics">
+            <div>Temp: <strong>${m.telemetry.temperature_c}°C</strong></div>
+            <div>Vib: <strong>${m.telemetry.vibration_mm_s} mm/s</strong></div>
+            <div>Power: <strong>${m.telemetry.power_kw} kW</strong></div>
+            <div>Defects: <strong>${m.telemetry.defect_rate_pct}%</strong></div>
+          </div>
+          <div class="controls">
+            <button class="warn" onclick="injectAnomaly('${m.machine_id}', 'warning')">Inject Warning</button>
+            <button class="danger" onclick="injectAnomaly('${m.machine_id}', 'critical')">Inject Critical</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderWorkflows(workflows) {
+      const el = document.getElementById('workflows');
+      if (!workflows.length) return;
+      el.innerHTML = workflows.map(w => `
+        <div class="workflow-item ${w.approval_status === 'PENDING' ? 'pending' : ''}">
+          <div><strong>${w.workflow_id}</strong> — ${w.machine_id} | Status: <strong>${w.approval_status}</strong></div>
+          <div><strong>1. Monitoring:</strong> ${w.anomaly.summary}</div>
+          <div><strong>2. Predictive:</strong> ${w.prediction.predicted_failure_mode} (P=${Math.round(w.prediction.failure_probability*100)}%, RUL=${w.prediction.estimated_rul_hours}h)</div>
+          <div><strong>3. Decision:</strong> ${w.decision.recommended_action}</div>
+          <div><strong>4. Orchestrator Actions:</strong> ${w.executed_actions.join(', ')}</div>
+          ${w.approval_status === 'PENDING' ? `
+            <div class="controls" style="margin-top:8px">
+              <button class="primary" onclick="resolveApproval('${w.workflow_id}', true)">Approve Action</button>
+              <button class="danger" onclick="resolveApproval('${w.workflow_id}', false)">Reject</button>
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderMessages(messages) {
+      const el = document.getElementById('messages');
+      if (!messages.length) return;
+      el.innerHTML = messages.map(msg => `
+        <div class="msg-item">
+          <strong>${msg.sender}</strong> → <strong>${msg.recipient}</strong> [${msg.topic}]
+        </div>
+      `).join('');
+    }
+
+    async function tickSimulation() {
+      await fetch('/api/factory/tick', { method: 'POST' });
+      fetchState();
+    }
+
+    async function injectAnomaly(machineId, severity) {
+      await fetch(`/api/factory/inject-anomaly/${machineId}?severity=${severity}`, { method: 'POST' });
+      fetchState();
+    }
+
+    async function resolveApproval(workflowId, approved) {
+      await fetch(`/api/workflows/${workflowId}/approve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ approved, reviewer: 'Plant_Supervisor' })
+      });
+      fetchState();
+    }
+
+    fetchState();
+  </script>
+</body>
+</html>
